@@ -65,7 +65,7 @@
 [a-f0-9]{32}\.[A-Za-z0-9]{8,64}
 ```
 
-示例：`a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6.AbCdEfGhIjKlMnOp`
+格式（已掩码，避免本 README 自身被检测器误命中）：`a1b2c3d4…c5d6.AbCd…MnOp` —— 32 位十六进制字符、一个点，再加 8–64 位密钥。
 
 ## 快速开始
 
@@ -101,7 +101,7 @@ gh auth login
 
 完整参数、来源说明及披露流程见 [`USAGE.md`](USAGE.md)（英文）。
 
-结果写入 `results/`（`zhipu_keys_result.json` / `.csv` / `.md`），披露台账位于 `results/disclosed.json`。这些文件可能含敏感发现，除 `results/.gitkeep` 外均已 gitignore。**JSON 与 CSV 含完整密钥**（`key` 列为原始值）；Markdown 摘要与披露 Issue 为脱敏/掩码显示。请将 `results/*.json` 与 `results/*.csv` 视为机密材料。
+结果写入 `results/`（`zhipu_keys_result.json` / `.csv` / `.md`），披露台账位于 `results/disclosed.json`。这些文件可能含敏感发现，除 `results/.gitkeep` 外均已 gitignore。**默认所有导出（JSON、CSV、Markdown）均对密钥脱敏**，仅显示掩码前后缀，扫描不会在磁盘上留下可用凭据。如需将完整密钥写入 JSON/CSV（例如稍后用 `verify_balances.py` 复核），请加 `--write-raw-keys`（或设置环境变量 `ZHIPU_WRITE_RAW_KEYS=1`）。请将 `results/*.json` 与 `results/*.csv` 视为机密材料。
 
 ## 合规使用
 

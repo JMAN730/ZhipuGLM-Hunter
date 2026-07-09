@@ -1,33 +1,35 @@
 # Zhipu / BigModel / GLM search queries for GitHub Code Search.
 #
 # One query per line; lines starting with `#` and blank lines are ignored
-# (see scanner_engine.load_queries). These use the code-search `filename:`
-# qualifier — the commit/issue scanners use the plain KEYWORD_QUERIES set in
+# (see scanner_engine.load_queries). These use GitHub code-search qualifiers:
+# `extension:` for file extensions, `path:` for directories, and `filename:`
+# only for specific whole filenames (e.g. `.env`, `Dockerfile`). The
+# commit/issue scanners use the plain KEYWORD_QUERIES set in
 # scanner_engine.py instead.
 
 # === Tier 1: env / dotenv files ===
-zhipu api key filename:env
-zhipu api key filename:env.local
-zhipu api key filename:env.production
-zhipu api key filename:env.development
-zhipu api key filename:env.dev
-zhipu api key filename:env.staging
-zhipu api key filename:env.test
-zhipu api key filename:env.example
-zhipu api key filename:env.sample
-ZHIPU_API_KEY filename:env
-ZHIPUAI_API_KEY filename:env
-ZHIPU_API_KEY filename:env.local
-ZHIPU_API_KEY filename:env.production
-GLM_API_KEY filename:env
-GLM_API_KEY filename:env.local
-BIGMODEL_API_KEY filename:env
-CHATGLM_API_KEY filename:env
-ZHIPUAI_API_KEY filename:env.example
-bigmodel api key filename:env
-open.bigmodel.cn filename:env
-open.bigmodel.cn filename:env.local
-open.bigmodel.cn filename:env.production
+zhipu api key filename:.env
+zhipu api key filename:.env.local
+zhipu api key filename:.env.production
+zhipu api key filename:.env.development
+zhipu api key filename:.env.dev
+zhipu api key filename:.env.staging
+zhipu api key filename:.env.test
+zhipu api key filename:.env.example
+zhipu api key filename:.env.sample
+ZHIPU_API_KEY filename:.env
+ZHIPUAI_API_KEY filename:.env
+ZHIPU_API_KEY filename:.env.local
+ZHIPU_API_KEY filename:.env.production
+GLM_API_KEY filename:.env
+GLM_API_KEY filename:.env.local
+BIGMODEL_API_KEY filename:.env
+CHATGLM_API_KEY filename:.env
+ZHIPUAI_API_KEY filename:.env.example
+bigmodel api key filename:.env
+open.bigmodel.cn filename:.env
+open.bigmodel.cn filename:.env.local
+open.bigmodel.cn filename:.env.production
 
 # === Tier 1: credential / secret / config files ===
 zhipu filename:credentials
@@ -41,90 +43,90 @@ zhipu filename:settings.py
 zhipu filename:settings.json
 zhipu filename:application.yml
 zhipu filename:application.properties
-zhipu filename:yml
-zhipu filename:yaml
-zhipu filename:json
-zhipu filename:toml
-zhipu filename:ini
-zhipu filename:cfg
-zhipu filename:conf
-zhipu filename:properties
-zhipu filename:env.json
-bigmodel filename:yaml
-bigmodel filename:json
-open.bigmodel.cn filename:yaml
-open.bigmodel.cn filename:json
-open.bigmodel.cn filename:toml
+zhipu extension:yml
+zhipu extension:yaml
+zhipu extension:json
+zhipu extension:toml
+zhipu extension:ini
+zhipu extension:cfg
+zhipu extension:conf
+zhipu extension:properties
+zhipu filename:.env.json
+bigmodel extension:yaml
+bigmodel extension:json
+open.bigmodel.cn extension:yaml
+open.bigmodel.cn extension:json
+open.bigmodel.cn extension:toml
 
 # === Tier 1: Python ===
-zhipu api key filename:py
-ZhipuAI api_key filename:py
-ZhipuAI( api_key filename:py
-from zhipuai filename:py
-import zhipuai filename:py
-zhipuai filename:py NOT env
-bigmodel filename:py
-chatglm api key filename:py
-glm-4 api key filename:py
-open.bigmodel.cn filename:py
-zhipu client filename:py
-zhipu requests filename:py
-ZHIPU_API_KEY filename:py
-GLM_API_KEY filename:py
-zhipu filename:ipynb
-glm-4 filename:ipynb
+zhipu api key extension:py
+ZhipuAI api_key extension:py
+ZhipuAI( api_key extension:py
+from zhipuai extension:py
+import zhipuai extension:py
+zhipuai extension:py NOT env
+bigmodel extension:py
+chatglm api key extension:py
+glm-4 api key extension:py
+open.bigmodel.cn extension:py
+zhipu client extension:py
+zhipu requests extension:py
+ZHIPU_API_KEY extension:py
+GLM_API_KEY extension:py
+zhipu extension:ipynb
+glm-4 extension:ipynb
 
 # === Tier 1: JavaScript / TypeScript ===
-zhipu api key filename:js
-zhipu api key filename:ts
-zhipu api key filename:jsx
-zhipu api key filename:tsx
-zhipu api key filename:vue
-zhipu api key filename:mjs
-zhipu api key filename:cjs
-open.bigmodel.cn filename:js
-open.bigmodel.cn filename:ts
-ZHIPU_API_KEY filename:js
-ZHIPU_API_KEY filename:ts
-zhipuai filename:js
-zhipuai filename:ts
+zhipu api key extension:js
+zhipu api key extension:ts
+zhipu api key extension:jsx
+zhipu api key extension:tsx
+zhipu api key extension:vue
+zhipu api key extension:mjs
+zhipu api key extension:cjs
+open.bigmodel.cn extension:js
+open.bigmodel.cn extension:ts
+ZHIPU_API_KEY extension:js
+ZHIPU_API_KEY extension:ts
+zhipuai extension:js
+zhipuai extension:ts
 
 # === Tier 2: other languages ===
-zhipu api key filename:java
-zhipu api key filename:kt
-zhipu api key filename:go
-zhipu api key filename:rs
-zhipu api key filename:php
-zhipu api key filename:rb
-zhipu api key filename:swift
-zhipu api key filename:cs
-zhipu api key filename:cpp
-zhipu api key filename:scala
-zhipu api key filename:dart
-zhipu api key filename:ex
-zhipu api key filename:sh
-zhipu api key filename:bash
-open.bigmodel.cn filename:go
-open.bigmodel.cn filename:java
+zhipu api key extension:java
+zhipu api key extension:kt
+zhipu api key extension:go
+zhipu api key extension:rs
+zhipu api key extension:php
+zhipu api key extension:rb
+zhipu api key extension:swift
+zhipu api key extension:cs
+zhipu api key extension:cpp
+zhipu api key extension:scala
+zhipu api key extension:dart
+zhipu api key extension:ex
+zhipu api key extension:sh
+zhipu api key extension:bash
+open.bigmodel.cn extension:go
+open.bigmodel.cn extension:java
 
 # === Tier 2: Docker / CI / CD ===
 zhipu filename:Dockerfile
 zhipu filename:docker-compose.yml
 zhipu filename:docker-compose.yaml
-zhipu filename:.github/workflows
-zhipu filename:gitlab-ci.yml
+zhipu path:.github/workflows
+zhipu filename:.gitlab-ci.yml
 zhipu filename:Jenkinsfile
 zhipu filename:Makefile
 ZHIPU_API_KEY filename:docker-compose.yml
 open.bigmodel.cn filename:Dockerfile
 
 # === Tier 2: notebooks / docs ===
-zhipu filename:ipynb
-zhipu filename:Rmd
-zhipu filename:md
-zhipu filename:mdx
-zhipu filename:rst
-open.bigmodel.cn filename:md
+zhipu extension:ipynb
+zhipu extension:Rmd
+zhipu extension:md
+zhipu extension:mdx
+zhipu extension:rst
+open.bigmodel.cn extension:md
 
 # === Tier 3: framework / app integrations ===
 langchain zhipu api_key
@@ -160,35 +162,35 @@ cogview api key
 
 # === Tier 4: Chinese-language ===
 智谱 api key
-智谱 filename:env
-智谱 filename:py
+智谱 filename:.env
+智谱 extension:py
 智谱AI api key
 智谱清言 api key
 智谱 密钥
-智谱 接口 filename:env
+智谱 接口 filename:.env
 智谱 API密钥
 bigmodel 密钥
-glm 密钥 filename:env
+glm 密钥 filename:.env
 
 # === Tier 5: expansion to 200+ patterns ===
 zhipu api key pushed:>2026-01-01
 zhipu api key created:>2026-01-01
-ZHIPU_API_KEY filename:env.staging
-ZHIPU_API_KEY filename:env.development
-GLM_API_KEY filename:env.staging
-BIGMODEL_API_KEY filename:env.production
-chatglm filename:yaml
-glm-4-flash filename:env
-glm-4-plus filename:env
-open.bigmodel.cn filename:jsx
-open.bigmodel.cn filename:tsx
-open.bigmodel.cn filename:vue
-open.bigmodel.cn filename:ipynb
-open.bigmodel.cn filename:gitlab-ci.yml
-open.bigmodel.cn filename:.github/workflows
+ZHIPU_API_KEY filename:.env.staging
+ZHIPU_API_KEY filename:.env.development
+GLM_API_KEY filename:.env.staging
+BIGMODEL_API_KEY filename:.env.production
+chatglm extension:yaml
+glm-4-flash filename:.env
+glm-4-plus filename:.env
+open.bigmodel.cn extension:jsx
+open.bigmodel.cn extension:tsx
+open.bigmodel.cn extension:vue
+open.bigmodel.cn extension:ipynb
+open.bigmodel.cn filename:.gitlab-ci.yml
+open.bigmodel.cn path:.github/workflows
 open.bigmodel.cn filename:Makefile
 open.bigmodel.cn filename:docker-compose.yml
-zhipu filename:gradle
+zhipu extension:gradle
 zhipu filename:pom.xml
 zhipu filename:package.json
 zhipu filename:pyproject.toml
@@ -198,46 +200,46 @@ zhipu filename:vercel.json
 zhipu filename:netlify.toml
 zhipu filename:fly.toml
 zhipu filename:Procfile
-zhipu filename:terraform
-zhipu filename:helm
+zhipu path:terraform
+zhipu path:helm
 zhipu filename:values.yaml
-zhipu filename:ps1
-zhipu filename:lua
-zhipu filename:pl
+zhipu extension:ps1
+zhipu extension:lua
+zhipu extension:pl
 zhipu filename:Gemfile
 zhipu filename:composer.json
 zhipu filename:setup.py
 zhipu filename:Pipfile
 zhipu filename:environment.yml
-zhipu filename:nix
+zhipu extension:nix
 zhipu filename:flake.nix
 zhipu filename:justfile
-zhipu filename:dockerignore
-zhipu def filename:py
-智谱 filename:yaml
-智谱 filename:json
-智谱 filename:toml
+zhipu filename:.dockerignore
+zhipu def extension:py
+智谱 extension:yaml
+智谱 extension:json
+智谱 extension:toml
 智谱 open.bigmodel.cn
-zhipuai filename:env
-zhipu secret filename:env
-zhipu token filename:env
-zhipu credential filename:env
-zhipu apikey filename:env
-langchain zhipu filename:py
-dify zhipu filename:py
-litellm zhipu filename:py
-autogen zhipu filename:py
-crewai zhipu filename:py
-fastgpt zhipu filename:py
-ragflow zhipu filename:py
-oneapi zhipu filename:env
-lobechat zhipu filename:env
-nextchat zhipu filename:env
-chatgpt-on-wechat zhipu filename:env
-zhipu bearer filename:env
-zhipu authorization filename:env
-open.bigmodel.cn filename:properties
-open.bigmodel.cn filename:ini
+zhipuai filename:.env
+zhipu secret filename:.env
+zhipu token filename:.env
+zhipu credential filename:.env
+zhipu apikey filename:.env
+langchain zhipu extension:py
+dify zhipu extension:py
+litellm zhipu extension:py
+autogen zhipu extension:py
+crewai zhipu extension:py
+fastgpt zhipu extension:py
+ragflow zhipu extension:py
+oneapi zhipu filename:.env
+lobechat zhipu filename:.env
+nextchat zhipu filename:.env
+chatgpt-on-wechat zhipu filename:.env
+zhipu bearer filename:.env
+zhipu authorization filename:.env
+open.bigmodel.cn extension:properties
+open.bigmodel.cn extension:ini
 zhipu filename:web.config
 zhipu filename:appsettings.Development.json
 zhipu filename:appsettings.Production.json
@@ -250,37 +252,36 @@ zhipu filename:Podfile
 zhipu filename:poetry.lock
 zhipu filename:uv.lock
 zhipu filename:conda.yml
-zhipu filename:clj
-zhipu filename:h
-zhipu filename:tf
+zhipu extension:clj
+zhipu extension:h
+zhipu extension:tf
 zhipu filename:pnpm-lock.yaml
 zhipu filename:secrets.toml
 zhipu filename:credentials.json
 zhipu filename:.envrc
-zhipu filename:env.template
-zhipu filename:env.dist
+zhipu filename:.env.template
+zhipu filename:.env.dist
 zhipu api key pushed:>2025-06-01
 zhipu api key created:>2025-06-01
-ZHIPUAI_API_KEY filename:env.staging
-CHATGLM_API_KEY filename:env.production
-open.bigmodel.cn filename:env.staging
-open.bigmodel.cn filename:env.development
-open.bigmodel.cn filename:env.test
-open.bigmodel.cn filename:env.dev
-open.bigmodel.cn filename:env.prod
-open.bigmodel.cn filename:env.stage
-open.bigmodel.cn filename:env.qa
-open.bigmodel.cn filename:env.uat
-open.bigmodel.cn filename:env.ci
-open.bigmodel.cn filename:env.secrets
-open.bigmodel.cn filename:env.private
-open.bigmodel.cn filename:env.docker
-open.bigmodel.cn filename:env.k8s
-open.bigmodel.cn filename:env.backup
-open.bigmodel.cn filename:env.old
-open.bigmodel.cn filename:env.template
-open.bigmodel.cn filename:env.dist
-open.bigmodel.cn filename:env.override
-open.bigmodel.cn filename:env.defaults
-open.bigmodel.cn filename:envrc
+ZHIPUAI_API_KEY filename:.env.staging
+CHATGLM_API_KEY filename:.env.production
+open.bigmodel.cn filename:.env.staging
+open.bigmodel.cn filename:.env.development
+open.bigmodel.cn filename:.env.test
+open.bigmodel.cn filename:.env.dev
+open.bigmodel.cn filename:.env.prod
+open.bigmodel.cn filename:.env.stage
+open.bigmodel.cn filename:.env.qa
+open.bigmodel.cn filename:.env.uat
+open.bigmodel.cn filename:.env.ci
+open.bigmodel.cn filename:.env.secrets
+open.bigmodel.cn filename:.env.private
+open.bigmodel.cn filename:.env.docker
+open.bigmodel.cn filename:.env.k8s
+open.bigmodel.cn filename:.env.backup
+open.bigmodel.cn filename:.env.old
+open.bigmodel.cn filename:.env.template
+open.bigmodel.cn filename:.env.dist
+open.bigmodel.cn filename:.env.override
+open.bigmodel.cn filename:.env.defaults
 open.bigmodel.cn filename:.envrc

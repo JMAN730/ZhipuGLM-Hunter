@@ -31,7 +31,8 @@ search GitHub (code · commits · issues · optional gist/events)
 Verification tries **liveness** (`/models`), then **Coding Plan quota** across CN/international
 monitor endpoints. Zhipu does not expose pay-as-you-go cash balance via API. Use `--no-balance`
 for liveness-only runs (recommended when posting disclosure issues). Re-check saved keys without
-re-scanning GitHub:
+re-scanning GitHub (the saved JSON must have been written with `--write-raw-keys`, since exports are
+redacted by default):
 
 ```bash
 .venv/bin/python verify_balances.py results/zhipu_keys_result.json --valid-only
@@ -66,7 +67,8 @@ polls the public event stream. Platforms with no owner-notification path are int
 [a-f0-9]{32}\.[A-Za-z0-9]{8,64}
 ```
 
-Example: `a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6.AbCdEfGhIjKlMnOp`
+Shape (masked so this README never self-matches the detector):
+`a1b2c3d4…c5d6.AbCd…MnOp` — 32 hex characters, a dot, then an 8–64 character secret.
 
 ## Quick start
 
@@ -102,7 +104,10 @@ See [`USAGE.md`](USAGE.md) for all flags, sources, and the disclosure workflow.
 
 Results are written under `results/` (`zhipu_keys_result.json/.csv/.md`) and a disclosure ledger at
 `results/disclosed.json`. These may contain sensitive findings and are git-ignored except
-`results/.gitkeep`. **Full keys appear in local JSON and CSV**; Markdown and disclosure issues are redacted/masked.
+`results/.gitkeep`. **Keys are redacted in every export by default** — JSON, CSV, and Markdown all
+show only the masked prefix/suffix, so a scan never leaves usable credentials on disk. Pass
+`--write-raw-keys` (or set `ZHIPU_WRITE_RAW_KEYS=1`) if you need full keys written to JSON/CSV, e.g.
+to re-verify them later with `verify_balances.py`.
 
 ## Ethical use
 

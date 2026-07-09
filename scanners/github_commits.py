@@ -30,19 +30,33 @@ class GitHubCommitsScanner(BaseScanner):
         return "github_commits"
 
     def _keys_from_commit(self, item: dict, detail: dict | None = None) -> list[dict]:
-        parts = [(item.get("commit") or {}).get("message") or ""]
-        first_file = ""
-        if detail:
-            for changed in detail.get("files", []) or []:
-                parts.append(changed.get("patch", "") or "")
-                if not first_file:
-                    first_file = changed.get("filename", "") or ""
-        text = "\n".join(parts)
+        """Extract keys from a commit, attributing each to the file it came from.
+
+        The commit message is scanned with no file attribution; each changed
+        file's patch is scanned separately so a key is stamped with the filename
+        that actually contains it (not the first file in a multi-file commit). A
+        key found in more than one segment keeps a real filename over the empty
+        message attribution.
+        """
         repo = (item.get("repository") or {}).get("full_name", "")
         url = item.get("html_url", "")
+
+        segments: list[tuple[str, str]] = [("", (item.get("commit") or {}).get("message") or "")]
+        if detail:
+            for changed in detail.get("files", []) or []:
+                segments.append((changed.get("filename", "") or "", changed.get("patch", "") or ""))
+
+        key_to_file: dict[str, str] = {}
+        for filename, text in segments:
+            for key in self.extract_local(text):
+                # First occurrence wins, but prefer a concrete filename over the
+                # message segment's empty attribution.
+                if key not in key_to_file or (not key_to_file[key] and filename):
+                    key_to_file[key] = filename
+
         return [
-            {"key": key, "source": self.source_name, "repo": repo, "file": first_file, "url": url}
-            for key in self.extract_local(text)
+            {"key": key, "source": self.source_name, "repo": repo, "file": filename, "url": url}
+            for key, filename in key_to_file.items()
         ]
 
     async def search(self, query: str | None = None) -> list[dict]:
@@ -74,15 +88,33 @@ class GitHubCommitsScanner(BaseScanner):
             self.results.extend(self._keys_from_commit(item, detail))
 
     async def _fetch_detail(self, session: aiohttp.ClientSession, item: dict) -> dict | None:
+        """Fetch a commit's file patches, retrying on rate limits.
+
+        Mirrors the ``_search_page`` / ``_rl_get_items`` retry pattern: a 403/429
+        waits (honoring the shared RateLimiter when present, otherwise backing
+        off) and retries instead of dropping the commit's patches immediately.
+        """
         repo = (item.get("repository") or {}).get("full_name", "")
         sha = item.get("sha", "")
         if not repo or not sha:
             return None
         url = f"{self.BASE}/repos/{repo}/commits/{sha}"
-        try:
-            async with session.get(url, timeout=aiohttp.ClientTimeout(total=self.timeout)) as resp:
-                if resp.status == 200:
-                    return await resp.json()
-        except (asyncio.TimeoutError, aiohttp.ClientError):
-            return None
+        for attempt in range(3):
+            if self._rate_limiter is not None:
+                await self._rate_limiter.wait_if_blocked()
+            try:
+                async with session.get(url, timeout=aiohttp.ClientTimeout(total=self.timeout)) as resp:
+                    if self._rate_limiter is not None:
+                        self._rate_limiter.note_response(resp.status, resp.headers)
+                    if resp.status == 200:
+                        return await resp.json()
+                    if resp.status in {403, 429}:
+                        if self._rate_limiter is not None:
+                            await self._rate_limiter.wait_if_blocked()
+                        else:
+                            await asyncio.sleep(5 * (attempt + 1))
+                        continue
+                    return None
+            except (asyncio.TimeoutError, aiohttp.ClientError):
+                await asyncio.sleep(1 + attempt)
         return None

@@ -84,6 +84,26 @@ def test_commit_extracts_key_from_patch_with_repo_and_file():
     assert results[0]["source"] == "github_commits"
 
 
+def test_commit_attributes_each_key_to_its_own_file():
+    scanner = GitHubCommitsScanner(token="t")
+    key_a = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6.AbCdEfGhIjKlMnOp"
+    key_b = "0f1e2d3c4b5a6978869504132201aabb.ZzYyXxWwVvUuTtSs"
+    item = {
+        "commit": {"message": "add configs"},
+        "repository": {"full_name": "octo/widget"},
+        "html_url": "https://github.com/octo/widget/commit/abc",
+    }
+    detail = {
+        "files": [
+            {"filename": "backend/.env", "patch": f"+ZHIPU_API_KEY={key_a}"},
+            {"filename": "frontend/.env", "patch": f"+ZHIPU_API_KEY={key_b}"},
+        ]
+    }
+    results = scanner._keys_from_commit(item, detail)
+    by_key = {r["key"]: r["file"] for r in results}
+    assert by_key == {key_a: "backend/.env", key_b: "frontend/.env"}
+
+
 def test_commit_extracts_key_from_message_without_detail():
     scanner = GitHubCommitsScanner(token="t")
     item = {
