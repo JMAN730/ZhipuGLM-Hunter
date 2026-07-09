@@ -365,6 +365,7 @@ class ScannerEngine:
         state_db: str = "results/state.db",
         resume: bool = False,
         use_state: bool = True,
+        write_raw_keys: bool | None = None,
     ):
         self.concurrency = concurrency
         self.timeout = timeout
@@ -378,6 +379,15 @@ class ScannerEngine:
         self.progress_callback = progress_callback or (lambda *_args: None)
         self.sources = list(sources) if sources else list(DEFAULT_SOURCES)
         self._start_time = 0.0
+
+        # Exported result files (JSON/CSV) redact the raw secret by default so a
+        # scan never leaves usable credentials on disk. Opt back in explicitly
+        # (e.g. to re-verify later) via the constructor arg or the
+        # ZHIPU_WRITE_RAW_KEYS env var. In-memory results always keep the raw key
+        # for verification and disclosure during the run.
+        if write_raw_keys is None:
+            write_raw_keys = str(os.environ.get("ZHIPU_WRITE_RAW_KEYS", "")).strip() not in ("", "0", "false", "False")
+        self.write_raw_keys = write_raw_keys
 
         # Responsible-disclosure (off by default; dry-run by default when enabled).
         # Resolved from --disclose / --disclose-send flags + env unless the caller
@@ -651,11 +661,11 @@ class ScannerEngine:
             "repos": info.get("repos", []),
         }
         try:
-            res = self._discloser.disclose(finding)
-            detail = " ".join(
-                part for part in (res.get("status", "?"), res.get("repo", ""), res.get("issue_url", "")) if part
-            )
-            self.log(f"  [DISCLOSE] {detail}")
+            for res in self._discloser.disclose(finding):
+                detail = " ".join(
+                    part for part in (res.get("status", "?"), res.get("repo", ""), res.get("issue_url", "")) if part
+                )
+                self.log(f"  [DISCLOSE] {detail}")
         except Exception as exc:  # never abort the scan on disclosure failure
             self.log(f"  [DISCLOSE] error: {str(exc)[:120]}")
 
@@ -766,14 +776,25 @@ class ScannerEngine:
             key=lambda item: (not item.get("valid", False), item.get("key", "")),
         )
 
+    @staticmethod
+    def _redact_row(row: dict) -> dict:
+        """Return a copy of ``row`` with the raw secret replaced by its masked form."""
+        redacted = dict(row)
+        masked = row.get("key_redacted") or redact_key(row.get("key", ""))
+        redacted["key_redacted"] = masked
+        redacted["key"] = masked
+        return redacted
+
     def save_results(self, results: list[dict], fmt: str = "all") -> list[dict]:
         os.makedirs(self.output_dir, exist_ok=True)
         sorted_results = self.sort_results(results)
+        # JSON/CSV exports get the raw key stripped unless explicitly opted in.
+        export_results = sorted_results if self.write_raw_keys else [self._redact_row(r) for r in sorted_results]
 
         if fmt in {"all", "json"}:
             path = os.path.join(self.output_dir, f"{RESULT_BASENAME}.json")
             with open(path, "w", encoding="utf-8") as handle:
-                json.dump(sorted_results, handle, ensure_ascii=False, indent=2)
+                json.dump(export_results, handle, ensure_ascii=False, indent=2)
 
         if fmt in {"all", "csv"}:
             path = os.path.join(self.output_dir, f"{RESULT_BASENAME}.csv")
@@ -795,7 +816,7 @@ class ScannerEngine:
                         "verified_at",
                     ]
                 )
-                for result in sorted_results:
+                for result in export_results:
                     writer.writerow(
                         [
                             result.get("key", ""),

@@ -159,9 +159,15 @@ class GitHubDiscloser:
 
     # --- issue rendering -----------------------------------------------------
 
-    def render_issue(self, finding: dict):
-        """Return (title, body) for a finding. Body never includes the full key."""
-        loc = (finding.get("repos") or [{}])[0]
+    def render_issue(self, finding: dict, loc: dict | None = None):
+        """Return (title, body) for a finding. Body never includes the full key.
+
+        ``loc`` selects which affected-repo location to render (file/url). When
+        omitted it falls back to the first location, so single-repo callers and
+        the multi-repo loop share one renderer.
+        """
+        if loc is None:
+            loc = (finding.get("repos") or [{}])[0]
         path = loc.get("file", "")
         url = loc.get("url", "")
         provider = (finding.get("provider") or "").lower()
@@ -184,13 +190,31 @@ class GitHubDiscloser:
 
     # --- main entry ----------------------------------------------------------
 
-    def disclose(self, finding: dict) -> dict:
-        """Open a disclosure issue for one finding. Returns a result dict.
+    def disclose(self, finding: dict) -> list[dict]:
+        """Open one disclosure issue per affected repo. Returns per-repo results.
 
-        status is one of: posted, dry_run, skipped_dedup, skipped_disabled,
-        skipped_old_repo, skipped_repo_metadata, rate_limited, error.
+        A finding may reference the same key across several repositories; each
+        gets its own masked issue while dedup, the per-run cap, and secondary
+        rate-limit handling are shared across them. Returns a list of per-repo
+        result dicts (one per unique repo). Each result's status is one of:
+        posted, dry_run, skipped_dedup, skipped_disabled, skipped_old_repo,
+        skipped_repo_metadata, rate_limited, error.
         """
-        loc = (finding.get("repos") or [{}])[0]
+        results: list[dict] = []
+        seen_repos: set[str] = set()
+        for loc in finding.get("repos") or []:
+            repo = (loc or {}).get("repo", "")
+            if repo and repo in seen_repos:
+                continue  # same repo listed twice in one finding
+            if repo:
+                seen_repos.add(repo)
+            results.append(self._disclose_repo(finding, loc or {}))
+        if not results:
+            return [{"status": "error", "repo": "", "reason": "no repo"}]
+        return results
+
+    def _disclose_repo(self, finding: dict, loc: dict) -> dict:
+        """Open a disclosure issue for one (finding, repo) pair. Returns a result dict."""
         repo = loc.get("repo", "")
         if not repo or "/" not in repo:
             return {"status": "error", "repo": repo, "reason": "no repo"}
@@ -205,7 +229,7 @@ class GitHubDiscloser:
         if age_result is not None:
             return age_result
 
-        title, body = self.render_issue(finding)
+        title, body = self.render_issue(finding, loc)
 
         if self.dry_run:
             self.log(f"[DISCLOSE dry-run] would open issue on {repo}: {title}")

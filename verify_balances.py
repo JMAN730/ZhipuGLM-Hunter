@@ -61,6 +61,11 @@ def main():
         action="store_true",
         help="Liveness check only (/models); skip Coding Plan quota inspection.",
     )
+    parser.add_argument(
+        "--write-raw-keys",
+        action="store_true",
+        help="Write full keys to the JSON/CSV exports (default: redacted). Needed to re-verify later.",
+    )
     args = parser.parse_args()
 
     if args.keys_file:
@@ -79,6 +84,7 @@ def main():
         timeout=20,
         output_dir=args.output_dir,
         check_balance=not args.no_balance,
+        write_raw_keys=args.write_raw_keys,
     )
     results = engine.verify_keys(grouped)
     engine.save_results(results)

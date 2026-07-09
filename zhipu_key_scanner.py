@@ -29,6 +29,7 @@ def _verify_only(path: Path, args) -> list[dict]:
         timeout=args.timeout,
         output_dir=args.output_dir,
         check_balance=not args.no_balance,
+        write_raw_keys=args.write_raw_keys,
     )
     results = engine.verify_keys(grouped)
     engine.save_results(results)
@@ -54,6 +55,11 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Comma-separated sources. All: {','.join(ALL_GITHUB_SOURCES)}",
     )
     parser.add_argument("--no-balance", action="store_true", help="Liveness only; skip quota.")
+    parser.add_argument(
+        "--write-raw-keys",
+        action="store_true",
+        help="Write full keys to JSON/CSV exports (default: redacted). Also via ZHIPU_WRITE_RAW_KEYS=1.",
+    )
     parser.add_argument("--verify-only", metavar="JSON", help="Re-verify keys from a saved JSON export.")
     parser.add_argument("--valid-only", action="store_true", help="With --verify-only, only valid keys.")
     parser.add_argument(
@@ -97,6 +103,7 @@ def main():
         auto_disclose=args.disclose or args.disclose_send,
         disclose_dry_run=not args.disclose_send,
         disclose_max_repo_age_days=args.disclose_max_repo_age_days,
+        write_raw_keys=args.write_raw_keys,
     )
     results = engine.run(load_queries(args.queries_file))
     _print_summary(results, "Scan")

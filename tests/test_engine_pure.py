@@ -309,9 +309,8 @@ def test_verify_quota_tries_multiple_bases():
     asyncio.run(_verify_quota_multi_base())
 
 
-def test_save_results_writes_expected_files(tmp_path: Path):
-    engine = ScannerEngine(output_dir=str(tmp_path))
-    result = {
+def _sample_result_row():
+    return {
         "key": VALID_KEY,
         "key_redacted": "a1b2c3d4...c5d6.AbCd...MnOp",
         "valid": True,
@@ -326,14 +325,36 @@ def test_save_results_writes_expected_files(tmp_path: Path):
         "repos": [{"repo": "o/r"}],
         "verified_at": "2026-06-25T00:00:00",
     }
-    engine.save_results([result])
+
+
+def test_save_results_writes_expected_files(tmp_path: Path):
+    engine = ScannerEngine(output_dir=str(tmp_path))
+    returned = engine.save_results([_sample_result_row()])
 
     assert (tmp_path / f"{RESULT_BASENAME}.json").exists()
     assert (tmp_path / f"{RESULT_BASENAME}.csv").exists()
-    csv_text = (tmp_path / f"{RESULT_BASENAME}.csv").read_text(encoding="utf-8")
-    assert VALID_KEY in csv_text
     assert (tmp_path / f"{RESULT_BASENAME}.md").exists()
+
+    # By default the raw secret is redacted out of every on-disk export.
+    csv_text = (tmp_path / f"{RESULT_BASENAME}.csv").read_text(encoding="utf-8")
+    json_text = (tmp_path / f"{RESULT_BASENAME}.json").read_text(encoding="utf-8")
     md_text = (tmp_path / f"{RESULT_BASENAME}.md").read_text(encoding="utf-8")
+    assert VALID_KEY not in csv_text
+    assert VALID_KEY not in json_text
     assert VALID_KEY not in md_text
+    assert "a1b2c3d4...c5d6.AbCd...MnOp" in csv_text
     assert "Cash balance keys:" in md_text
     assert "CNY 12.5000" in md_text
+
+    # The returned in-memory rows still carry the raw key for validation/disclosure.
+    assert returned[0]["key"] == VALID_KEY
+
+
+def test_save_results_write_raw_keys_opt_in(tmp_path: Path):
+    engine = ScannerEngine(output_dir=str(tmp_path), write_raw_keys=True)
+    engine.save_results([_sample_result_row()])
+
+    csv_text = (tmp_path / f"{RESULT_BASENAME}.csv").read_text(encoding="utf-8")
+    json_text = (tmp_path / f"{RESULT_BASENAME}.json").read_text(encoding="utf-8")
+    assert VALID_KEY in csv_text
+    assert VALID_KEY in json_text

@@ -32,6 +32,13 @@ def _discloser(tmp_path, **kw):
     return GitHubDiscloser(token="t", dedup_path=str(tmp_path / "disclosed.json"), **kw)
 
 
+def _one(discloser, finding):
+    """disclose() returns one result per affected repo; single-repo helper."""
+    results = discloser.disclose(finding)
+    assert len(results) == 1
+    return results[0]
+
+
 # --- masking -----------------------------------------------------------------
 
 
@@ -70,7 +77,7 @@ def test_dry_run_does_not_post(tmp_path):
     posts = []
     d = _discloser(tmp_path, dry_run=True)
     d._post_issue = lambda *a, **k: posts.append(a) or {"status_code": 201}
-    res = d.disclose(_finding())
+    res = _one(d, _finding())
     assert res["status"] == "dry_run"
     assert posts == []
 
@@ -84,8 +91,8 @@ def test_dedup_skips_second_time_same_repo(tmp_path):
     d._post_issue = lambda *a, **k: (
         calls.append(1) or {"status_code": 201, "html_url": "https://github.com/acme/widgets/issues/1"}
     )
-    first = d.disclose(_finding())
-    second = d.disclose(_finding())
+    first = _one(d, _finding())
+    second = _one(d, _finding())
     assert first["status"] == "posted"
     assert second["status"] == "skipped_dedup"
     assert len(calls) == 1
@@ -97,7 +104,7 @@ def test_dedup_persists_across_instances(tmp_path):
     d.disclose(_finding())
     d2 = _discloser(tmp_path)
     d2._post_issue = lambda *a, **k: pytest.fail("should not post for known repo")
-    assert d2.disclose(_finding())["status"] == "skipped_dedup"
+    assert _one(d2, _finding())["status"] == "skipped_dedup"
 
 
 # --- issues disabled ---------------------------------------------------------
@@ -106,12 +113,12 @@ def test_dedup_persists_across_instances(tmp_path):
 def test_issues_disabled_is_skipped_and_recorded(tmp_path):
     d = _discloser(tmp_path)
     d._post_issue = lambda *a, **k: {"status_code": 410}
-    res = d.disclose(_finding())
+    res = _one(d, _finding())
     assert res["status"] == "skipped_disabled"
     # recorded so a re-scan does not retry
     d2 = _discloser(tmp_path)
     d2._post_issue = lambda *a, **k: pytest.fail("should not retry disabled repo")
-    assert d2.disclose(_finding())["status"] == "skipped_dedup"
+    assert _one(d2, _finding())["status"] == "skipped_dedup"
 
 
 # --- rate limiting -----------------------------------------------------------
@@ -123,9 +130,9 @@ def test_max_per_run_cap(tmp_path):
         "status_code": 201,
         "html_url": f"https://github.com/{owner}/{repo}/issues/1",
     }
-    r1 = d.disclose(_finding(repo="a/one"))
-    r2 = d.disclose(_finding(repo="b/two"))
-    r3 = d.disclose(_finding(repo="c/three"))
+    r1 = _one(d, _finding(repo="a/one"))
+    r2 = _one(d, _finding(repo="b/two"))
+    r3 = _one(d, _finding(repo="c/three"))
     assert [r1["status"], r2["status"]] == ["posted", "posted"]
     assert r3["status"] == "rate_limited"
 
@@ -133,10 +140,10 @@ def test_max_per_run_cap(tmp_path):
 def test_secondary_rate_limit_stops_run(tmp_path):
     d = _discloser(tmp_path, max_per_run=10)
     d._post_issue = lambda *a, **k: {"status_code": 403}
-    assert d.disclose(_finding(repo="a/one"))["status"] == "rate_limited"
+    assert _one(d, _finding(repo="a/one"))["status"] == "rate_limited"
     # subsequent calls are short-circuited without posting
     d._post_issue = lambda *a, **k: pytest.fail("run should be stopped after 403")
-    assert d.disclose(_finding(repo="b/two"))["status"] == "rate_limited"
+    assert _one(d, _finding(repo="b/two"))["status"] == "rate_limited"
 
 
 # --- repo age gate -----------------------------------------------------------
@@ -146,14 +153,14 @@ def test_repo_age_gate_posts_recent_repo(tmp_path):
     d = _discloser(tmp_path, max_repo_age_days=30, now=lambda: 1702592000)
     d._get_repo_pushed_at = lambda repo: "2023-12-01T00:00:00Z"
     d._post_issue = lambda *a, **k: {"status_code": 201, "html_url": "https://github.com/acme/widgets/issues/7"}
-    assert d.disclose(_finding())["status"] == "posted"
+    assert _one(d, _finding())["status"] == "posted"
 
 
 def test_repo_age_gate_skips_old_repo_and_records(tmp_path):
     d = _discloser(tmp_path, max_repo_age_days=30, now=lambda: 1702592000)
     d._get_repo_pushed_at = lambda repo: "2023-01-01T00:00:00Z"
     d._post_issue = lambda *a, **k: pytest.fail("old repo should not be posted")
-    res = d.disclose(_finding())
+    res = _one(d, _finding())
     assert res["status"] == "skipped_old_repo"
 
     saved = json.loads((tmp_path / "disclosed.json").read_text())
@@ -164,7 +171,7 @@ def test_repo_age_gate_skips_when_metadata_unavailable(tmp_path):
     d = _discloser(tmp_path, max_repo_age_days=30)
     d._get_repo_pushed_at = lambda repo: ""
     d._post_issue = lambda *a, **k: pytest.fail("unknown repo age should not be posted")
-    assert d.disclose(_finding())["status"] == "skipped_repo_metadata"
+    assert _one(d, _finding())["status"] == "skipped_repo_metadata"
 
 
 # --- posted result -----------------------------------------------------------
@@ -173,13 +180,57 @@ def test_repo_age_gate_skips_when_metadata_unavailable(tmp_path):
 def test_posted_returns_issue_url(tmp_path):
     d = _discloser(tmp_path)
     d._post_issue = lambda *a, **k: {"status_code": 201, "html_url": "https://github.com/acme/widgets/issues/7"}
-    res = d.disclose(_finding())
+    res = _one(d, _finding())
     assert res["status"] == "posted"
     assert res["issue_url"].endswith("/issues/7")
     assert res["repo"] == "acme/widgets"
     # dedup file written
     saved = json.loads((tmp_path / "disclosed.json").read_text())
     assert "acme/widgets" in saved
+
+
+# --- multi-repo --------------------------------------------------------------
+
+
+def _multi_repo_finding(repos):
+    return {
+        "key": FULL_KEY,
+        "provider": "zhipu",
+        "repos": [
+            {"repo": repo, "file": "src/config.py", "url": f"https://github.com/{repo}/blob/main/src/config.py"}
+            for repo in repos
+        ],
+    }
+
+
+def test_multi_repo_opens_one_issue_per_repo(tmp_path):
+    posted = []
+    d = _discloser(tmp_path)
+    d._post_issue = lambda owner, repo, *a, **k: posted.append(f"{owner}/{repo}") or {
+        "status_code": 201,
+        "html_url": f"https://github.com/{owner}/{repo}/issues/1",
+    }
+    results = d.disclose(_multi_repo_finding(["a/one", "b/two", "c/three"]))
+    assert [r["status"] for r in results] == ["posted", "posted", "posted"]
+    assert posted == ["a/one", "b/two", "c/three"]
+
+
+def test_multi_repo_dedups_repeated_repo_within_finding(tmp_path):
+    posted = []
+    d = _discloser(tmp_path)
+    d._post_issue = lambda owner, repo, *a, **k: posted.append(f"{owner}/{repo}") or {
+        "status_code": 201,
+        "html_url": f"https://github.com/{owner}/{repo}/issues/1",
+    }
+    results = d.disclose(_multi_repo_finding(["a/one", "a/one", "b/two"]))
+    assert [r["repo"] for r in results] == ["a/one", "b/two"]
+    assert posted == ["a/one", "b/two"]
+
+
+def test_disclose_no_repos_returns_error(tmp_path):
+    d = _discloser(tmp_path)
+    results = d.disclose({"key": FULL_KEY, "provider": "zhipu", "repos": []})
+    assert results == [{"status": "error", "repo": "", "reason": "no repo"}]
 
 
 # --- option parsing ----------------------------------------------------------
