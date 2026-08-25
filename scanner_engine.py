@@ -7,13 +7,16 @@ import csv
 import hashlib
 import json
 import os
+import ssl
 import subprocess
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
 import aiohttp
+import certifi
 
 from scanners.base import RateLimiter, dedup_results, extract_keys, is_bad_key, redact_key
 from scanners.github_code import GitHubCodeScanner
@@ -126,6 +129,10 @@ def liveness_status(result: dict) -> str:
     if reason == "insufficient_balance":
         return NOBALANCE
     return ERROR
+
+
+def _aiohttp_ssl_context() -> ssl.SSLContext:
+    return ssl.create_default_context(cafile=certifi.where())
 
 
 def parse_zhipu_balance(data: dict) -> dict:
@@ -427,7 +434,13 @@ class ScannerEngine:
 
     def log(self, message: str):
         stamp = time.strftime("%m-%d %H:%M:%S")
-        print(f"[{stamp}] {message}", flush=True)
+        line = f"[{stamp}] {message}"
+        encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+        try:
+            print(line, flush=True)
+        except UnicodeEncodeError:
+            sys.stdout.buffer.write(line.encode(encoding, errors="replace") + b"\n")
+            sys.stdout.flush()
 
     @staticmethod
     def get_gh_token() -> str:
@@ -708,7 +721,7 @@ class ScannerEngine:
         results: list[dict] = []
         valid_count = 0
 
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(ssl=_aiohttp_ssl_context())) as session:
             for start in range(0, len(items), self.concurrency):
                 if self._should_stop(valid_count):
                     break
@@ -865,8 +878,13 @@ class ScannerEngine:
                 handle.write("| --- | --- | ---: | ---: | ---: | --- | ---: | --- |\n")
                 for result in sorted_results:
                     balance_display = format_balance_display(result)
+                    key_cell = (
+                        result.get("key", "")
+                        if self.write_raw_keys
+                        else result.get("key_redacted", redact_key(result.get("key", "")))
+                    )
                     handle.write(
-                        f"| {result.get('key_redacted', redact_key(result.get('key', '')))} "
+                        f"| {key_cell} "
                         f"| {result.get('valid', False)} "
                         f"| {balance_display} "
                         f"| {format_money_display(result, 'balance_usd')} "
