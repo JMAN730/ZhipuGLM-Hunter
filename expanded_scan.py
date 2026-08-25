@@ -63,6 +63,7 @@ def main():
     )
     parser.add_argument("--merge-from", default=f"results/{RESULT_BASENAME}.json", help="JSON to merge.")
     parser.add_argument("--no-balance", action="store_true", help="Liveness only; skip quota inspection.")
+    parser.add_argument("--write-raw-keys", action="store_true", help="Write full keys to JSON/CSV/Markdown exports (default: redacted). Also via ZHIPU_WRITE_RAW_KEYS=1.")
     args = parser.parse_args()
 
     existing: dict = {}
@@ -81,6 +82,7 @@ def main():
         output_dir="results",
         sources=["github_code"],
         check_balance=not args.no_balance,
+        write_raw_keys=args.write_raw_keys or None,
     )
     phase1 = engine.run(HIGH_YIELD_QUERIES)
     _merge_results(existing, phase1)
@@ -97,6 +99,7 @@ def main():
             output_dir="results",
             sources=extra,
             check_balance=not args.no_balance,
+            write_raw_keys=args.write_raw_keys or None,
         )
         phase2 = engine2.run(load_queries())
         _merge_results(existing, phase2)

@@ -60,6 +60,7 @@ def main():
         action="store_true",
         help="Disable the durable state DB (no checkpoint/resume, dedup, or liveness cache).",
     )
+    parser.add_argument("--write-raw-keys", action="store_true", help="Write full keys to JSON/CSV/Markdown exports (default: redacted). Also via ZHIPU_WRITE_RAW_KEYS=1.")
     args = parser.parse_args()
 
     sources = [source.strip() for source in args.sources.split(",") if source.strip()]
@@ -75,6 +76,7 @@ def main():
         resume=args.resume,
         use_state=not args.no_state,
         check_balance=not args.no_balance,
+        write_raw_keys=args.write_raw_keys or None,
     )
     results = engine.run(load_queries(args.query_file))
     _print_summary(results, "Deep scan")

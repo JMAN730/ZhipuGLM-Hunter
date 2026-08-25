@@ -20,6 +20,7 @@ def main():
         action="store_true",
         help="Liveness check only (/models); skip Coding Plan quota inspection.",
     )
+    parser.add_argument("--write-raw-keys", action="store_true", help="Write full keys to JSON/CSV/Markdown exports (default: redacted). Also via ZHIPU_WRITE_RAW_KEYS=1.")
     args = parser.parse_args()
 
     engine = ScannerEngine(
@@ -30,6 +31,7 @@ def main():
         max_duration=12 * 60 * 60,
         output_dir="results",
         check_balance=not args.no_balance,
+        write_raw_keys=args.write_raw_keys or None,
     )
     results = engine.run(load_queries())
     _print_summary(results, "Ultimate MVP scan")
